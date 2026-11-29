@@ -2,6 +2,7 @@
 name = "ztaf-evidence"
 version = "0.1.0"
 description = "Zero-TAF evidence-plane reference: hash-chained decision-record store, RFC 6962-style batch roots, independent verification, evidence bundles."
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = []
 
