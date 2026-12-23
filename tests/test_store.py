@@ -118,6 +118,146 @@ class TestAssessmentReferences(unittest.TestCase):
             store.append(record(1, vulnerability_assessments=[self.reference(component_refs=[])]))
 
 
+class TestProvenanceReferences(unittest.TestCase):
+    def assessment(self):
+        return {
+            "ava_id": "ava-prov-01",
+            "ava_hash": "zt-sha256:" + "ef" * 32,
+            "component_refs": ["urn:component:agent-1"],
+            "assessment_state": "complete",
+            "currency_status": "current",
+        }
+
+    def provenance(self, **extra):
+        value = {
+            "ava_id": "ava-prov-01",
+            "ava_hash": "zt-sha256:" + "ef" * 32,
+            "attestation_hash": "zt-sha256:" + "12" * 32,
+            "provenance_status": "verified",
+            "snapshot_binding": "verified",
+            "signature_verification": "verified",
+            "issuer_trust": "trusted",
+            "scope_authorisation": "authorised",
+            "issuer_id": "issuer-01",
+            "key_id": "key-01",
+            "assessment_scope": "agentic-system",
+            "trust_basis": "configured issuer trust store",
+        }
+        value.update(extra)
+        return value
+
+    def record_with_provenance(self, provenance=None):
+        return record(
+            1,
+            vulnerability_assessments=[self.assessment()],
+            ava_provenance=[provenance or self.provenance()],
+        )
+
+    def test_valid_provenance_is_bound_and_hashed(self):
+        store = EvidenceStore()
+        stored = store.append(self.record_with_provenance())
+        self.assertEqual(stored["ava_provenance"][0]["ava_id"], "ava-prov-01")
+        self.assertTrue(store.verify()[0])
+
+    def test_provenance_must_bind_exact_ava_hash(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(self.record_with_provenance(
+                self.provenance(ava_hash="zt-sha256:" + "34" * 32)
+            ))
+
+    def test_provenance_requires_matching_assessment_reference(self):
+        store = EvidenceStore()
+        bad = record(1, ava_provenance=[self.provenance()])
+        with self.assertRaises(StoreError):
+            store.append(bad)
+
+    def test_invalid_verification_outcome_rejected(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(self.record_with_provenance(
+                self.provenance(signature_verification="unverified")
+            ))
+
+    def test_malformed_attestation_hash_rejected(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(self.record_with_provenance(
+                self.provenance(attestation_hash="not-a-hash")
+            ))
+
+    def test_historical_trust_binding_requires_all_fields(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(self.record_with_provenance(
+                self.provenance(
+                    historical_verification_status="verified_under_recorded_trust",
+                    trust_configuration_hash="zt-sha256:" + "56" * 32,
+                )
+            ))
+
+    def test_complete_historical_trust_binding_accepted(self):
+        store = EvidenceStore()
+        stored = store.append(self.record_with_provenance(
+            self.provenance(
+                historical_verification_status="verified_under_recorded_trust",
+                trust_configuration_hash="zt-sha256:" + "56" * 32,
+                trust_snapshot_id="trust-0123456789abcdef01234567",
+                trust_ledger_entry_hash="zt-sha256:" + "78" * 32,
+                trust_snapshot_observed_at="2026-11-24T00:00:00Z",
+            )
+        ))
+        self.assertTrue(store.verify()[0])
+        self.assertIn("trust_snapshot_id", stored["ava_provenance"][0])
+
+    def test_duplicate_provenance_ava_reference_rejected(self):
+        store = EvidenceStore()
+        p = self.provenance()
+        with self.assertRaises(StoreError):
+            store.append(record(
+                1,
+                vulnerability_assessments=[self.assessment()],
+                ava_provenance=[p, dict(p)],
+            ))
+
+    def test_nested_input_and_return_values_cannot_mutate_stored_record(self):
+        store = EvidenceStore()
+        incoming = self.record_with_provenance()
+        stored = store.append(incoming)
+        original_hash = stored["record_hash"]
+        incoming["ava_provenance"][0]["issuer_id"] = "attacker"
+        stored["ava_provenance"][0]["issuer_id"] = "also-attacker"
+        self.assertTrue(store.verify()[0])
+        self.assertEqual(store.export()["records"][0]["ava_provenance"][0]["issuer_id"], "issuer-01")
+        self.assertEqual(store.export()["records"][0]["record_hash"], original_hash)
+
+    def test_exported_nested_mutation_cannot_mutate_store(self):
+        store = EvidenceStore()
+        store.append(self.record_with_provenance())
+        exported = store.export()
+        exported["records"][0]["ava_provenance"][0]["issuer_id"] = "attacker"
+        self.assertTrue(store.verify()[0])
+        self.assertEqual(store.export()["records"][0]["ava_provenance"][0]["issuer_id"], "issuer-01")
+
+    def test_verify_export_rejects_malformed_provenance_even_if_rehashed(self):
+        store = EvidenceStore()
+        stored = store.append(self.record_with_provenance())
+        exported = store.export()
+        exported["records"][0]["ava_provenance"][0]["issuer_trust"] = "untrusted"
+        exported["records"][0]["record_hash"] = __import__(
+            "ztaf_evidence.store", fromlist=["record_content_hash"]
+        ).record_content_hash(exported["records"][0])
+        exported["head"]["last_record_hash"] = exported["records"][0]["record_hash"]
+        exported["head"]["batch_root"] = store.batch_root()
+        ok, reason = EvidenceStore.verify_export(exported)
+        self.assertFalse(ok)
+        self.assertIn("invalid issuer_trust", reason)
+
+    def test_verify_export_rejects_malformed_envelope(self):
+        self.assertFalse(EvidenceStore.verify_export([])[0])
+        self.assertFalse(EvidenceStore.verify_export({"records": "bad"})[0])
+
+
 class TestBatchRoot(unittest.TestCase):
     def test_deterministic_and_sensitive(self):
         store = EvidenceStore()
