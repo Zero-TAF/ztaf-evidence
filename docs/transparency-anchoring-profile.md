@@ -29,3 +29,12 @@ What is registered is the **batch root** — one Signed Statement per batch, not
 ## 4. Candidate services
 
 Any SCITT-conformant Transparency Service qualifies. The profile is deliberately service-agnostic; naming concrete service instances and their policies is a deployment-profile concern, not a framework concern.
+
+
+## 5. AVA and issuer-trust registry evidence
+
+For signed AVA provenance, the transparency target SHOULD be a canonical evidence anchor manifest binding the complete AVA assessment-registry export, attestation-artifact registry export and issuer-trust configuration-ledger export. The manifest contains each export's content hash and artifact count; the manifest hash is the payload digest registered with the independent transparency service. The full exports and returned receipt remain separately retained.
+
+The generic reference implementation in `docs/ava-evidence-registry-anchoring.md` does not define SCITT wire encoding or a concrete provider adapter. A provider-specific verifier MUST validate the receipt's service identity, statement reference, manifest digest and inclusion proof before the receipt is represented as verified. A service timestamp is trusted only when its authenticated time assertion is validated under a declared policy. Manifest creation and trust-ledger observation times remain caller assertions otherwise.
+
+Anchoring a manifest does not provide backup or durable retention of the referenced exports. Deployments MUST retain the exact export bytes and receipt in independently recoverable storage. Later registry changes produce new manifests and anchors; prior manifest identities and receipts are never rewritten.

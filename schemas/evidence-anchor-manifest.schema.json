@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero-taf.github.io/schemas/evidence-anchor-manifest.schema.json",
+  "title": "Zero-TAF Evidence Anchor Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "created_at",
+    "artifacts",
+    "manifest_hash"
+  ],
+  "properties": {
+    "manifest_version": {
+      "const": "0.1.0"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Manifest creation assertion; not independently trusted time."
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assessment_registry",
+        "attestation_registry",
+        "trust_configuration_ledger"
+      ],
+      "properties": {
+        "assessment_registry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content_hash",
+            "artifact_count"
+          ],
+          "properties": {
+            "content_hash": {
+              "type": "string",
+              "pattern": "^zt-sha256:[0-9a-f]{64}$"
+            },
+            "artifact_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "attestation_registry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content_hash",
+            "artifact_count"
+          ],
+          "properties": {
+            "content_hash": {
+              "type": "string",
+              "pattern": "^zt-sha256:[0-9a-f]{64}$"
+            },
+            "artifact_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "trust_configuration_ledger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content_hash",
+            "artifact_count"
+          ],
+          "properties": {
+            "content_hash": {
+              "type": "string",
+              "pattern": "^zt-sha256:[0-9a-f]{64}$"
+            },
+            "artifact_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^zt-sha256:[0-9a-f]{64}$"
+    }
+  }
+}
