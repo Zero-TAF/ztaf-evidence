@@ -29,6 +29,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `docs/ava-assessor-provenance.md` — signed assessor provenance, issuer trust configuration, verification semantics, and operational limits.
 - `docs/ava-attestation-artifact-registry.md` — separate immutable retention of signed envelopes for independent cryptographic re-verification.
 - `docs/historical-trust-configuration.md` — canonical trust snapshots, append-only history, revocation/rotation evidence, and historical-versus-current trust semantics.
+- `docs/operational-evidence-retention-adapter.md` — provider adapter contract, immutable-write evidence, direct replica verification and independent latest-checkpoint semantics.
 - `docs/durable-evidence-retention.md` — package contents, restore verification, independent checkpoints and deployment storage-adapter obligations.
 - `docs/ava-evidence-registry-anchoring.md` — registry manifest construction, provider-specific receipt verification and trusted-time boundaries.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
