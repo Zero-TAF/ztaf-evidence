@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero-taf.github.io/schemas/anchor-receipt-ledger-export.schema.json",
+  "title": "Zero-TAF Anchor Receipt Ledger Export",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receipt_ledger_version",
+    "entries",
+    "head"
+  ],
+  "properties": {
+    "receipt_ledger_version": {
+      "const": "0.1.0"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "manifest_hash",
+          "provider_id",
+          "statement_ref",
+          "receipt",
+          "receipt_hash",
+          "verification_status",
+          "previous_entry_hash",
+          "entry_hash"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "manifest_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statement_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              }
+            ]
+          },
+          "receipt_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          },
+          "verification_status": {
+            "const": "verified"
+          },
+          "previous_entry_hash": {
+            "type": "string"
+          },
+          "entry_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_count",
+        "last_entry_hash"
+      ],
+      "properties": {
+        "entry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_entry_hash": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
