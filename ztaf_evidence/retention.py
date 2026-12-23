@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from datetime import datetime
 from typing import Any
 
 HASH_PREFIX = "zt-sha256:"
@@ -65,13 +66,21 @@ class EvidenceRetentionPackage:
 
     @staticmethod
     def build(artifacts: dict, *, created_at: str) -> dict:
-        if not isinstance(artifacts, dict) or not REQUIRED_ARTIFACTS.issubset(artifacts):
-            missing = sorted(REQUIRED_ARTIFACTS - set(artifacts or {}))
+        if not isinstance(artifacts, dict):
+            raise RetentionError("artifacts must be an object keyed by supported artifact name")
+        if not REQUIRED_ARTIFACTS.issubset(artifacts):
+            missing = sorted(REQUIRED_ARTIFACTS - set(artifacts))
             raise RetentionError(f"missing required evidence artifacts: {missing}")
         if set(artifacts) - (REQUIRED_ARTIFACTS | {"reassessment_signal_ledger"}):
             raise RetentionError("unsupported artifact names in retention package")
         if not isinstance(created_at, str) or not created_at.strip():
             raise RetentionError("created_at must be a non-empty caller assertion")
+        try:
+            parsed_time = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            if parsed_time.tzinfo is None:
+                raise ValueError("timezone required")
+        except ValueError:
+            raise RetentionError("created_at must be an ISO-8601 timestamp with an explicit timezone") from None
         copied = copy.deepcopy(artifacts)
         for name, artifact in copied.items():
             valid, reason = _verify_artifact(name, artifact)
