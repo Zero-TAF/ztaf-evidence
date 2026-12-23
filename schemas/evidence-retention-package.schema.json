@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero-taf.github.io/schemas/evidence-retention-package.schema.json",
+  "title": "Zero-TAF Evidence Retention Package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "retention_version",
+    "created_at",
+    "artifacts",
+    "artifact_hashes",
+    "package_hash"
+  ],
+  "properties": {
+    "retention_version": {
+      "const": "0.1.0"
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Caller assertion; not trusted time."
+    },
+    "artifacts": {
+      "type": "object",
+      "required": [
+        "evidence_store",
+        "assessment_registry",
+        "attestation_registry",
+        "trust_configuration_ledger",
+        "anchor_receipt_ledger"
+      ],
+      "properties": {
+        "evidence_store": {
+          "type": "object"
+        },
+        "assessment_registry": {
+          "type": "object"
+        },
+        "attestation_registry": {
+          "type": "object"
+        },
+        "trust_configuration_ledger": {
+          "type": "object"
+        },
+        "anchor_receipt_ledger": {
+          "type": "object"
+        },
+        "reassessment_signal_ledger": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "artifact_hashes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^zt-sha256:[0-9a-f]{64}$"
+      }
+    },
+    "package_hash": {
+      "type": "string",
+      "pattern": "^zt-sha256:[0-9a-f]{64}$"
+    }
+  }
+}
