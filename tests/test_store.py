@@ -88,6 +88,36 @@ class TestChain(unittest.TestCase):
         self.assertEqual(r["record_hash"], h1)
 
 
+
+class TestAssessmentReferences(unittest.TestCase):
+    def reference(self, **extra):
+        value = {
+            "ava_id": "ava-0001",
+            "ava_hash": "zt-sha256:" + "ef" * 32,
+            "component_refs": ["urn:component:agent-1"],
+            "assessment_state": "provisional",
+            "currency_status": "not_determined",
+        }
+        value.update(extra)
+        return value
+
+    def test_decision_record_binds_assessment_snapshot(self):
+        store = EvidenceStore()
+        stored = store.append(record(1, vulnerability_assessments=[self.reference()]))
+        self.assertEqual(stored["vulnerability_assessments"][0]["ava_id"], "ava-0001")
+        self.assertTrue(store.verify()[0])
+
+    def test_invalid_assessment_reference_rejected(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(record(1, vulnerability_assessments=[self.reference(currency_status="low")]))
+
+    def test_missing_component_binding_rejected(self):
+        store = EvidenceStore()
+        with self.assertRaises(StoreError):
+            store.append(record(1, vulnerability_assessments=[self.reference(component_refs=[])]))
+
+
 class TestBatchRoot(unittest.TestCase):
     def test_deterministic_and_sensitive(self):
         store = EvidenceStore()
