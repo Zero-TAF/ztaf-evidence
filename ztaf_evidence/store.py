@@ -13,7 +13,9 @@ Rules implemented here:
 - batch root is the RFC 6962-style Merkle tree head over record digests;
 - append is the only mutation; corrections are new records;
 - AVA references, when present, bind immutable assessment snapshots by ID,
-  canonical hash, affected components, assessment state and currency status.
+  canonical hash, affected components, assessment state and currency status;
+- signed AVA provenance references, when present, bind exact AVA snapshots and
+  complete historical trust references where supplied, all within record_hash.
 """
 
 from __future__ import annotations
