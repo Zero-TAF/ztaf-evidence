@@ -1,10 +1,11 @@
 """ztaf-evidence: the Zero-TAF evidence-plane reference.
 
-Reference only. The normative record semantics live in ztaf-spec (decision
-record document) and the anchoring profile in docs/ of this repository.
+Reference only. Normative decision-record and AVA semantics live in ztaf-spec;
+the evidence-store and AVA-registry profiles are documented in docs/.
 """
 
+from .assessments import AssessmentError, AssessmentRegistry, ava_content_hash
 from .bundle import assemble, verify
 from .store import EvidenceStore, StoreError, merkle_root, record_content_hash
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
