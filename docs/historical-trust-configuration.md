@@ -1,6 +1,6 @@
 # Historical Trust Configuration and Provenance Audit
 
-**CR-ZTAF-019 reference implementation.** This profile adds immutable snapshots of issuer trust configuration and an append-only ledger so a provenance verification can identify the exact trust basis used at the time of verification.
+**CR-ZTAF-019 and CR-ZTAF-021 reference implementation.** This profile adds immutable snapshots of issuer trust configuration and an append-only ledger so a provenance verification can identify the exact trust basis used at the time of verification.
 
 ## Trust configuration snapshots
 
@@ -31,7 +31,7 @@ Duplicate snapshot content is rejected. Key rotation and revocation are represen
 
 `verify_attestation()` now returns `trust_configuration_hash`, the fingerprint of the exact trust-store configuration used for that verification. A caller can resolve this fingerprint to a snapshot in the exported trust ledger and retain the ledger entry identifier and hash alongside the verification result.
 
-The runtime decision record introduced by CR-ZTAF-018 already carries the provenance result and attestation-envelope hash. A deployment that needs historical auditability should also persist the corresponding trust snapshot identifier, trust configuration hash, and trust-ledger entry hash with the provenance result. The runtime's current schema does not yet require or persist those three references; this remains a follow-on integration item.
+The normative decision-record model (ZT-NM-EVD-9) and reference runtime now support historical trust binding when operator policy requires it. The decision record carries the trust snapshot identifier, trust-configuration fingerprint, trust-ledger entry hash, observation assertion and `verified_under_recorded_trust` status. The evidence store validates the complete reference structure and binds it into the decision-record hash; the independent conformance audit resolves it against a separately supplied, integrity-verified trust-ledger export. The signed envelope and trust-ledger export remain separately retained evidence artifacts.
 
 ## Historical trust is not current trust
 
