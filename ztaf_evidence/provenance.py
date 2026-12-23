@@ -294,5 +294,6 @@ def verify_attestation(assessment_registry: AssessmentRegistry,
         "ava_id": ava["ava_id"],
         "ava_hash": ava["artifact_hash"],
         "assessment_scope": attestation["assessment_scope"],
-        "trust_basis": "supplied IssuerTrustStore configuration",\n        "trust_configuration_hash": trust_store.fingerprint(),
+        "trust_basis": "supplied IssuerTrustStore configuration",
+        "trust_configuration_hash": trust_store.fingerprint(),
     }
