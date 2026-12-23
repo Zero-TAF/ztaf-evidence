@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zero-TAF/ztaf-evidence/schemas/ava-registry-export.schema.json",
+  "title": "Zero-TAF AVA Registry Export",
+  "description": "Export envelope for immutable AVA snapshots and a verifiable registry head. AVA field semantics are normative in ztaf-spec.",
+  "type": "object",
+  "required": [
+    "zt_assessment_registry_version",
+    "assessments",
+    "head"
+  ],
+  "properties": {
+    "zt_assessment_registry_version": {
+      "const": "0.1.0"
+    },
+    "assessments": {
+      "type": "array",
+      "items": {
+        "$ref": "https://github.com/Zero-TAF/ztaf-spec/schemas/agentic-vulnerability-assessment.schema.json"
+      }
+    },
+    "head": {
+      "type": "object",
+      "required": [
+        "assessment_count",
+        "last_artifact_hash",
+        "merkle_root"
+      ],
+      "properties": {
+        "assessment_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_artifact_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Last AVA artifact hash, or null for an empty registry."
+        },
+        "merkle_root": {
+          "type": "string",
+          "pattern": "^zt-sha256:[0-9a-f]{64}$",
+          "description": "RFC 6962-style Merkle root over ordered AVA artifact digests."
+        }
+      }
+    }
+  }
+}
