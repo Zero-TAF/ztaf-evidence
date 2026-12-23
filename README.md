@@ -7,7 +7,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 | Authority | Reference implementation + profile — normative decision-record and AVA fields live in [ztaf-spec](https://github.com/Zero-TAF/ztaf-spec) |
 | Tier | T3 (substrate) |
 | Wave | W3 |
-| Version | 0.6.0 |
+| Version | 0.7.0 |
 | Status | Active |
 | Licence | MIT |
 
