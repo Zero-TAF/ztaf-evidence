@@ -103,6 +103,13 @@ class EvidenceRetentionPackage:
         if set(package) != {"retention_version", "created_at", "artifacts",
                             "artifact_hashes", "package_hash"}:
             return False, "retention package has missing or unsupported fields"
+        created_at = package.get("created_at")
+        try:
+            parsed_time = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            if parsed_time.tzinfo is None:
+                raise ValueError("timezone required")
+        except (AttributeError, TypeError, ValueError):
+            return False, "retention package created_at is not an ISO-8601 timestamp with an explicit timezone"
         artifacts = package.get("artifacts")
         if not isinstance(artifacts, dict) or not REQUIRED_ARTIFACTS.issubset(artifacts):
             return False, "retention package is missing required evidence artifacts"
