@@ -17,7 +17,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `ztaf_evidence/bundle.py` — escalation evidence bundle (ZT-013): complete-context assembly, canonical hashing; the decision record carries only the bundle hash.
 - `ztaf_evidence/assessments.py` — in-memory reference registry for immutable AVA snapshots: structural intake checks, canonical content hashes, duplicate and supersession-reference checks, exports, and independent verification.
 - `ztaf_evidence/reassessment.py` — append-only, hash-chained reassessment signals bound to exact AVA identifiers and hashes; signals request revalidation without mutating assessment snapshots or historical decision records.
-- `schemas/` — store-export, evidence-bundle, and AVA-registry-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
+- `schemas/` — store-export, evidence-bundle, AVA-registry-export, and reassessment-signal-ledger-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
 - `docs/evidence-store-specification-scope.md` — decision-record store semantics: chain, batch root, export head, independent verification, and AOP SEC-8 compatibility notes.
 - `docs/ava-evidence-plane-model.md` — AVA intake, integrity, immutable snapshot, lifecycle, decision-record linkage, and operational security boundaries.
 - `docs/ava-reassessment-signal-ledger.md` — reassessment signal contract, exact snapshot binding, continued-use semantics, and security limits.
