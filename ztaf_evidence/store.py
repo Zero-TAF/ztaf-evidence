@@ -138,6 +138,9 @@ def _validate_provenance_references(references: Any, assessment_references: Any)
     for index, reference in enumerate(references):
         if not isinstance(reference, dict) or not required.issubset(reference):
             raise StoreError(f"AVA provenance reference {index} is incomplete")
+        allowed = required | historical_fields
+        if set(reference) - allowed:
+            raise StoreError(f"AVA provenance reference {index} contains unsupported fields")
         ava_id = reference.get("ava_id")
         if not isinstance(ava_id, str) or not ava_id.strip() or ava_id in seen:
             raise StoreError(f"AVA provenance reference {index} has a duplicate or invalid ava_id")
