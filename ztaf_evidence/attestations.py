@@ -140,6 +140,7 @@ class AttestationRegistry:
             previous = entry["entry_hash"]
             seen.add(digest)
         head = exported.get("head")
-        if (not isinstance(head, dict) or set(head) != {"artifact_count", "last_entry_hash"}\n                or head.get("artifact_count") != len(artifacts) or head.get("last_entry_hash") != previous):
+        if (not isinstance(head, dict) or set(head) != {"artifact_count", "last_entry_hash"}
+                or head.get("artifact_count") != len(artifacts) or head.get("last_entry_hash") != previous):
             return False, "attestation registry head mismatch"
         return True, None
