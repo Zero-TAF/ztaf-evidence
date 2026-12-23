@@ -10,7 +10,7 @@ import hashlib
 import json
 from typing import Optional
 
-from .assessments import AssessmentRegistry, AssessmentError
+from .assessments import AssessmentRegistry
 
 SIGNAL_HASH_PREFIX = "zt-signal-sha256:"
 GENESIS = "zt-signal-genesis"
