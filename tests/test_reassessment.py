@@ -1,7 +1,6 @@
 """Tests for the append-only AVA reassessment signal ledger."""
 from __future__ import annotations
 
-import copy
 import sys
 import unittest
 from pathlib import Path
