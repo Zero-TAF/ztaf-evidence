@@ -12,4 +12,4 @@ from .provenance import (
 from .bundle import assemble, verify
 from .store import EvidenceStore, StoreError, merkle_root, record_content_hash
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
