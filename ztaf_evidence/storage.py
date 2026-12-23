@@ -178,8 +178,9 @@ class RetentionAdapterConformance:
         if not isinstance(checkpoint.get("sequence"), int) or checkpoint["sequence"] < 1:
             raise RetentionAdapterError("checkpoint sequence must be a positive integer")
         checkpoint_evidence = {
-            "provider_id": checkpoint_id, "scope": checkpoint_scope,
-            "package_hash": package_hash, "sequence": checkpoint["sequence"],
+            "provider_id": checkpoint_id, "independent_of_provider_id": storage_id,
+            "scope": checkpoint_scope, "package_hash": package_hash,
+            "sequence": checkpoint["sequence"],
             "receipt": copy.deepcopy(checkpoint.get("receipt")),
         }
         _verified(checkpoint_verifier, checkpoint_evidence, "latest-checkpoint receipt")
@@ -228,6 +229,15 @@ class RetentionAdapterConformance:
         if record.get("primary_readback_hash") != record.get("package_hash"):
             return False, "primary read-back hash differs from package hash"
         _timestamp(record.get("retention_until"), "retention_until")
+        for field in ("object_key", "object_ref", "storage_provider_id",
+                      "checkpoint_provider_id", "checkpoint_scope"):
+            if not isinstance(record.get(field), str) or not record[field].strip():
+                return False, f"retention operation record {field} is missing"
+        sequence = record.get("checkpoint_sequence")
+        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:
+            return False, "retention operation checkpoint_sequence must be a positive integer"
+        if not isinstance(minimum_replicas, int) or isinstance(minimum_replicas, bool) or minimum_replicas < 0:
+            return False, "minimum_replicas must be a non-negative integer"
         storage_id = record.get("storage_provider_id")
         storage_verifier = (storage_receipt_verifiers or {}).get(storage_id)
         storage_evidence = {
@@ -258,7 +268,9 @@ class RetentionAdapterConformance:
             checkpoint_id = record.get("checkpoint_provider_id")
             checkpoint_verifier = (checkpoint_verifiers or {}).get(checkpoint_id)
             _verified(checkpoint_verifier, {
-                "provider_id": checkpoint_id, "scope": record["checkpoint_scope"],
+                "provider_id": checkpoint_id,
+                "independent_of_provider_id": storage_id,
+                "scope": record["checkpoint_scope"],
                 "package_hash": record["package_hash"], "sequence": record["checkpoint_sequence"],
                 "receipt": record["checkpoint_receipt"],
             }, "latest-checkpoint receipt")
