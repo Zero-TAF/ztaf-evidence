@@ -18,8 +18,10 @@ Rules implemented here:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
+from datetime import datetime
 from typing import Any, List, Optional
 
 STORE_VERSION = "0.1.0"
@@ -100,6 +102,82 @@ def _validate_assessment_references(references: Any) -> None:
             raise StoreError(f"AVA reference {index} has invalid currency_status")
 
 
+def _validate_provenance_references(references: Any, assessment_references: Any) -> None:
+    """Validate signed AVA provenance shape and exact AVA snapshot linkage."""
+    if not isinstance(references, list) or not references:
+        raise StoreError("ava_provenance MUST be a non-empty array")
+    if not isinstance(assessment_references, list) or not assessment_references:
+        raise StoreError("ava_provenance requires matching vulnerability_assessments")
+
+    assessment_by_id = {}
+    for item in assessment_references:
+        if isinstance(item, dict) and isinstance(item.get("ava_id"), str):
+            assessment_by_id[item["ava_id"]] = item
+
+    required = {
+        "ava_id", "ava_hash", "attestation_hash", "provenance_status",
+        "snapshot_binding", "signature_verification", "issuer_trust",
+        "scope_authorisation", "issuer_id", "key_id", "assessment_scope",
+        "trust_basis",
+    }
+    hash_fields = {"ava_hash", "attestation_hash", "trust_configuration_hash",
+                   "trust_ledger_entry_hash"}
+    historical_fields = {
+        "historical_verification_status", "trust_configuration_hash",
+        "trust_snapshot_id", "trust_ledger_entry_hash",
+        "trust_snapshot_observed_at",
+    }
+    expected_statuses = {
+        "provenance_status": "verified",
+        "snapshot_binding": "verified",
+        "signature_verification": "verified",
+        "issuer_trust": "trusted",
+        "scope_authorisation": "authorised",
+    }
+    seen = set()
+    for index, reference in enumerate(references):
+        if not isinstance(reference, dict) or not required.issubset(reference):
+            raise StoreError(f"AVA provenance reference {index} is incomplete")
+        ava_id = reference.get("ava_id")
+        if not isinstance(ava_id, str) or not ava_id.strip() or ava_id in seen:
+            raise StoreError(f"AVA provenance reference {index} has a duplicate or invalid ava_id")
+        seen.add(ava_id)
+        assessment = assessment_by_id.get(ava_id)
+        if assessment is None or reference.get("ava_hash") != assessment.get("ava_hash"):
+            raise StoreError(f"AVA provenance reference {index} does not bind an exact recorded AVA snapshot")
+        for field in hash_fields.intersection(reference):
+            value = reference[field]
+            if not isinstance(value, str) or not value.startswith(HASH_PREFIX):
+                raise StoreError(f"AVA provenance reference {index} has an invalid {field}")
+            try:
+                _digest32(value)
+            except (ValueError, TypeError):
+                raise StoreError(f"AVA provenance reference {index} has an invalid {field}") from None
+        for field, expected in expected_statuses.items():
+            if reference.get(field) != expected:
+                raise StoreError(f"AVA provenance reference {index} has an invalid {field}")
+        for field in ("issuer_id", "key_id", "assessment_scope", "trust_basis"):
+            if not isinstance(reference.get(field), str) or not reference[field].strip():
+                raise StoreError(f"AVA provenance reference {index} requires {field}")
+        present_historical = historical_fields.intersection(reference)
+        if present_historical and present_historical != historical_fields:
+            raise StoreError(f"AVA provenance reference {index} has incomplete historical trust binding")
+        if present_historical:
+            if reference.get("historical_verification_status") != "verified_under_recorded_trust":
+                raise StoreError(f"AVA provenance reference {index} has invalid historical verification status")
+            if not isinstance(reference.get("trust_snapshot_id"), str) or not reference["trust_snapshot_id"].strip():
+                raise StoreError(f"AVA provenance reference {index} requires trust_snapshot_id")
+            observed_at = reference.get("trust_snapshot_observed_at")
+            if not isinstance(observed_at, str) or not observed_at.strip():
+                raise StoreError(f"AVA provenance reference {index} requires trust_snapshot_observed_at")
+            try:
+                parsed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    raise ValueError("timezone required")
+            except ValueError:
+                raise StoreError(f"AVA provenance reference {index} has invalid trust_snapshot_observed_at") from None
+
+
 class EvidenceStore:
     """An in-memory append-only decision-record store."""
 
@@ -123,21 +201,36 @@ class EvidenceStore:
             raise StoreError("an escalation record MUST reference its evidence bundle (OVR-1)")
         if "vulnerability_assessments" in record:
             _validate_assessment_references(record["vulnerability_assessments"])
+        if "ava_provenance" in record:
+            _validate_provenance_references(
+                record["ava_provenance"], record.get("vulnerability_assessments")
+            )
 
-        stored = dict(record)
+        stored = copy.deepcopy(record)
         stored["previous_record_hash"] = (
             self._records[-1]["record_hash"] if self._records else GENESIS
         )
         stored["record_hash"] = record_content_hash(stored)
         self._records.append(stored)
-        return dict(stored)
+        return copy.deepcopy(stored)
 
     def verify(self) -> tuple[bool, Optional[str]]:
         previous = GENESIS
         for index, record in enumerate(self._records):
-            if record["previous_record_hash"] != previous:
+            if not isinstance(record, dict):
+                return False, f"record {index} is not an object"
+            try:
+                if "vulnerability_assessments" in record:
+                    _validate_assessment_references(record["vulnerability_assessments"])
+                if "ava_provenance" in record:
+                    _validate_provenance_references(
+                        record["ava_provenance"], record.get("vulnerability_assessments")
+                    )
+            except (StoreError, TypeError, KeyError) as exc:
+                return False, f"record {index} has invalid evidence references: {exc}"
+            if record.get("previous_record_hash") != previous:
                 return False, f"chain link broken at record {index}"
-            if record["record_hash"] != record_content_hash(record):
+            if record.get("record_hash") != record_content_hash(record):
                 return False, f"record hash mismatch at record {index}"
             previous = record["record_hash"]
         return True, None
@@ -150,7 +243,7 @@ class EvidenceStore:
     def export(self) -> dict:
         return {
             "zt_store_version": STORE_VERSION,
-            "records": [dict(record) for record in self._records],
+            "records": copy.deepcopy(self._records),
             "head": {
                 "record_count": len(self._records),
                 "last_record_hash": self._records[-1]["record_hash"] if self._records else GENESIS,
@@ -160,12 +253,19 @@ class EvidenceStore:
 
     @staticmethod
     def verify_export(exported: dict) -> tuple[bool, Optional[str]]:
+        if not isinstance(exported, dict) or exported.get("zt_store_version") != STORE_VERSION:
+            return False, "unsupported or malformed evidence-store export"
+        records = exported.get("records")
+        if not isinstance(records, list) or not all(isinstance(item, dict) for item in records):
+            return False, "evidence-store records must be an array of objects"
         store = EvidenceStore()
-        store._records = [dict(record) for record in exported.get("records", [])]
+        store._records = copy.deepcopy(records)
         ok, reason = store.verify()
         if not ok:
             return False, reason
-        head = exported.get("head", {})
+        head = exported.get("head")
+        if not isinstance(head, dict):
+            return False, "evidence-store head must be an object"
         if head.get("record_count") != len(store._records):
             return False, "head record_count mismatch"
         expected_last = store._records[-1]["record_hash"] if store._records else GENESIS
