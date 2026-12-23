@@ -31,7 +31,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `docs/durable-evidence-retention.md` — package contents, restore verification, independent checkpoints and deployment storage-adapter obligations.
 - `docs/ava-evidence-registry-anchoring.md` — registry manifest construction, provider-specific receipt verification and trusted-time boundaries.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
-- `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, AVA registry validation, immutable attestation-artifact registry, reassessment-signal integrity, and Ed25519 provenance verification tests.
+- `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, durable retention/recovery package verification, AVA registry validation, immutable attestation-artifact registry, reassessment-signal integrity, and Ed25519 provenance verification tests.
 
 ## What this repository does not own
 
