@@ -5,6 +5,7 @@ the evidence-store and AVA-registry profiles are documented in docs/.
 """
 
 from .assessments import AssessmentError, AssessmentRegistry, ava_content_hash
+from .attestations import AttestationRegistry, AttestationRegistryError, attestation_content_hash
 from .reassessment import ReassessmentSignalError, ReassessmentSignalLedger
 from .provenance import (
     IssuerTrustStore, ProvenanceError, TrustConfigurationLedger, verify_attestation,
