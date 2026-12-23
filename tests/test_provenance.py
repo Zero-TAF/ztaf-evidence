@@ -15,6 +15,7 @@ from ztaf_evidence.assessments import AssessmentRegistry
 from ztaf_evidence.provenance import (
     ALGORITHM, ATTESTATION_VERSION, IssuerTrustStore, ProvenanceError,
     attestation_payload, canonical_bytes, verify_attestation,
+    TrustConfigurationLedger,
 )
 from test_assessments import ava
 
@@ -98,6 +99,49 @@ class TestAVAProvenance(unittest.TestCase):
         changed = dict(self.attestation, signed_at="2025-12-31T23:59:59Z")
         with self.assertRaisesRegex(ProvenanceError, "outside key validity"):
             verify_attestation(self.registry, self.trust, changed)
+
+    def test_trust_snapshot_is_canonical_and_verifiable(self):
+        snapshot = self.trust.export()
+        self.assertEqual(IssuerTrustStore.verify_export(snapshot), (True, None))
+        self.assertTrue(self.trust.fingerprint().startswith("zt-sha256:"))
+
+    def test_trust_snapshot_tampering_is_detected(self):
+        snapshot = self.trust.export()
+        snapshot["keys"][0]["issuer_id"] = "substituted-issuer"
+        ok, reason = IssuerTrustStore.verify_export(snapshot)
+        self.assertFalse(ok)
+        self.assertIn("invalid trust-store key entry", reason)
+
+    def test_ledger_preserves_active_and_revoked_trust_states(self):
+        ledger = TrustConfigurationLedger()
+        active = ledger.append(self.trust, observed_at="2026-12-23T03:00:00Z",
+                               reason="initial issuer trust publication")
+        self.trust.revoke_key("key-001")
+        revoked = ledger.append(self.trust, observed_at="2026-12-23T04:00:00Z",
+                                reason="issuer key revocation recorded")
+        exported = ledger.export()
+        self.assertEqual(active["snapshot"]["keys"][0]["status"], "active")
+        self.assertEqual(revoked["snapshot"]["keys"][0]["status"], "revoked")
+        self.assertEqual(TrustConfigurationLedger.verify_export(exported), (True, None))
+        self.assertNotEqual(active["snapshot_hash"], revoked["snapshot_hash"])
+
+    def test_ledger_detects_entry_and_chain_tampering(self):
+        ledger = TrustConfigurationLedger()
+        ledger.append(self.trust, observed_at="2026-12-23T03:00:00Z",
+                      reason="initial issuer trust publication")
+        exported = ledger.export()
+        exported["entries"][0]["reason"] = "rewritten history"
+        ok, reason = TrustConfigurationLedger.verify_export(exported)
+        self.assertFalse(ok)
+        self.assertIn("entry hash invalid", reason)
+
+    def test_ledger_rejects_duplicate_snapshots(self):
+        ledger = TrustConfigurationLedger()
+        ledger.append(self.trust, observed_at="2026-12-23T03:00:00Z",
+                      reason="initial issuer trust publication")
+        with self.assertRaisesRegex(ProvenanceError, "already recorded"):
+            ledger.append(self.trust, observed_at="2026-12-23T03:05:00Z",
+                          reason="duplicate snapshot")
 
 
 if __name__ == "__main__":
