@@ -1,13 +1,14 @@
 """ztaf-evidence: the Zero-TAF evidence-plane reference.
 
 Reference only. Normative decision-record and AVA semantics live in ztaf-spec;
-the evidence-store and AVA-registry profiles are documented in docs/.
+the evidence-store and AVA-registry profiles are documented in docs.
 """
 
 from .assessments import AssessmentError, AssessmentRegistry, ava_content_hash
 from .anchoring import AnchorReceiptLedger, AnchoringError, EvidenceAnchorManifest
 from .attestations import AttestationRegistry, AttestationRegistryError, attestation_content_hash
-from .retention import EvidenceRetentionPackage, RetentionError\nfrom .reassessment import ReassessmentSignalError, ReassessmentSignalLedger
+from .reassessment import ReassessmentSignalError, ReassessmentSignalLedger
+from .retention import EvidenceRetentionPackage, RetentionError
 from .provenance import (
     IssuerTrustStore, ProvenanceError, TrustConfigurationLedger, verify_attestation,
 )
