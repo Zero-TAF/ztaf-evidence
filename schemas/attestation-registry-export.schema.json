@@ -90,9 +90,11 @@
               },
               "signature": {
                 "type": "string",
-                "contentEncoding": "base64"
+                "contentEncoding": "base64",
+                "minLength": 1
               }
-            }
+            },
+            "additionalProperties": false
           },
           "previous_entry_hash": {
             "type": "string"
