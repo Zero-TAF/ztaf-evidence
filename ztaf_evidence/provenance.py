@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import hashlib
 from datetime import datetime, timezone
 from typing import Any
 
@@ -150,7 +151,7 @@ class TrustConfigurationLedger:
         if not isinstance(reason, str) or not reason.strip():
             raise ProvenanceError("snapshot reason is required")
         snapshot = trust_store.export()
-        snapshot_hash = "zt-sha256:" + __import__("hashlib").sha256(canonical_bytes(snapshot)).hexdigest()
+        snapshot_hash = "zt-sha256:" + hashlib.sha256(canonical_bytes(snapshot)).hexdigest()
         if any(item["snapshot_hash"] == snapshot_hash for item in self._entries):
             raise ProvenanceError("trust configuration snapshot is already recorded")
         previous = self._entries[-1]["entry_hash"] if self._entries else "zt-genesis"
@@ -163,7 +164,7 @@ class TrustConfigurationLedger:
             "snapshot_hash": snapshot_hash,
             "previous_entry_hash": previous,
         }
-        entry["entry_hash"] = "zt-sha256:" + __import__("hashlib").sha256(canonical_bytes(entry)).hexdigest()
+        entry["entry_hash"] = "zt-sha256:" + hashlib.sha256(canonical_bytes(entry)).hexdigest()
         self._entries.append(copy.deepcopy(entry))
         return copy.deepcopy(entry)
 
@@ -194,14 +195,14 @@ class TrustConfigurationLedger:
             ok, reason = IssuerTrustStore.verify_export(entry["snapshot"])
             if not ok:
                 return False, f"trust snapshot invalid at entry {index}: {reason}"
-            snapshot_hash = "zt-sha256:" + __import__("hashlib").sha256(canonical_bytes(entry["snapshot"])).hexdigest()
+            snapshot_hash = "zt-sha256:" + hashlib.sha256(canonical_bytes(entry["snapshot"])).hexdigest()
             if entry["snapshot_hash"] != snapshot_hash or snapshot_hash in seen_snapshots:
                 return False, f"trust snapshot hash invalid or duplicated at entry {index}"
             _parse_time(entry["observed_at"])
             if not isinstance(entry["reason"], str) or not entry["reason"].strip():
                 return False, f"trust ledger reason missing at entry {index}"
             content = {key: value for key, value in entry.items() if key != "entry_hash"}
-            expected = "zt-sha256:" + __import__("hashlib").sha256(canonical_bytes(content)).hexdigest()
+            expected = "zt-sha256:" + hashlib.sha256(canonical_bytes(content)).hexdigest()
             if entry["entry_hash"] != expected:
                 return False, f"trust ledger entry hash invalid at entry {index}"
             previous = entry["entry_hash"]
