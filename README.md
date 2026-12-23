@@ -42,7 +42,10 @@ The registry does not calculate or alter CVSS/AIVSS. Source-native outputs, incl
 
 ## Running
 
+Install the package and its Ed25519 verification dependency, then run the test suite:
+
 ```bash
+python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
