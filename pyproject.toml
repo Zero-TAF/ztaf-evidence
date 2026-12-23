@@ -1,7 +1,7 @@
 [project]
 name = "ztaf-evidence"
-version = "0.9.0"
-description = "Zero-TAF evidence-plane reference: hash-chained decision records, immutable AVA registry, Merkle roots, independent verification, evidence bundles and external anchoring manifests and durable recovery packages."
+version = "0.10.0"
+description = "Zero-TAF evidence-plane reference: hash-chained decision records, immutable AVA registry, Merkle roots, independent verification, evidence bundles and external anchoring manifests and durable recovery packages and operational storage-adapter conformance."
 license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = ["cryptography>=42"]
