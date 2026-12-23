@@ -59,6 +59,7 @@ class TestAVAProvenance(unittest.TestCase):
         self.assertEqual(result["signature_verification"], "verified")
         self.assertEqual(result["issuer_trust"], "trusted")
         self.assertEqual(result["scope_authorisation"], "authorised")
+        self.assertEqual(result["trust_configuration_hash"], self.trust.fingerprint())
 
     def test_tampered_payload_fails_signature(self):
         changed = dict(self.attestation, assessment_scope="different-scope")
