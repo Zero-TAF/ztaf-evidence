@@ -4,7 +4,7 @@
 
 ## 1. The chain
 
-- `record_hash` is the canonical hash (sorted keys, no insignificant whitespace, UTF-8) of the record **excluding** `record_hash`, `previous_record_hash`, and `transparency`. The transparency attachment is applied after the fact and must not change the record's own hash.
+- `record_hash` is the canonical hash (sorted keys, no insignificant whitespace, UTF-8) of the record **excluding** `record_hash`, `previous_record_hash`, and `transparency`. All decision evidence fields, including `vulnerability_assessments` and `ava_provenance`, are covered by the canonical record hash. The transparency attachment is applied after the fact and must not change the record's own hash.
 - `previous_record_hash` links to the prior record; the genesis value is `zt-genesis` (EVD-2).
 - Append is the only mutation. A correction is a new record referencing the record it corrects (EVD-4). An evidence-write failure fails the action closed (EVD-6).
 
@@ -36,6 +36,14 @@ The head lets a verifier reject an export in constant time before walking the ch
 
 A tampered payload, a spliced history, or a forged head each fails at a different step — the tests in `tests/test_store.py` demonstrate all three.
 
-## 4. Compatibility with the AOP case record
+## 4. AVA provenance references
+
+When present, `ava_provenance` MUST be a non-empty array of successful signed assessor-provenance references. Each entry MUST bind to an exact `ava_id` and `ava_hash` already present in `vulnerability_assessments`; duplicate AVA identifiers, mismatched hashes, malformed content hashes, incomplete verification outcomes and unsupported fields MUST be rejected at intake and during export verification. The store validates reference shape and cross-reference identity; it does not re-verify the Ed25519 signature or resolve the trust-ledger snapshot. Those checks belong to the provenance verifier and independent cross-plane audit respectively.
+
+Historical trust fields are optional unless the runtime policy required historical trust binding. If any historical trust field is present, the complete set MUST be present: `historical_verification_status`, `trust_configuration_hash`, `trust_snapshot_id`, `trust_ledger_entry_hash`, and `trust_snapshot_observed_at`. The store validates their structure and includes them in the record hash; independent audit resolves the exact snapshot and ledger entry.
+
+The store MUST defensively copy nested record data on intake and export. Mutating the caller's input, an append result, or an exported object MUST NOT mutate a record already held by the store.
+
+## 5. Compatibility with the AOP case record
 
 The AOP programme's case record is "append-only, hash-chained, tamper-evident" (SEC-8). The binding document (`ztaf-bindings`, Wave 6) will map the two record shapes; the chain semantics here — canonical hash excluding link fields, genesis marker, correction-by-append — are written so an AOP case record can be exported into this envelope without re-hashing its payload.

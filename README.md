@@ -7,13 +7,13 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 | Authority | Reference implementation + profile — normative decision-record and AVA fields live in [ztaf-spec](https://github.com/Zero-TAF/ztaf-spec) |
 | Tier | T3 (substrate) |
 | Wave | W3 |
-| Version | 0.5.0 |
+| Version | 0.6.0 |
 | Status | Active |
 | Licence | MIT |
 
 ## What this repository owns
 
-- `ztaf_evidence/store.py` — append-only, hash-chained decision-record store: record hashing, chain linking from `zt-genesis`, full-chain verification, RFC 6962-style batch roots, and exports with a checkable head.
+- `ztaf_evidence/store.py` — append-only, hash-chained decision-record store: record hashing, chain linking from `zt-genesis`, full-chain verification, RFC 6962-style batch roots, and exports with a checkable head. Decision records validate signed AVA provenance references against the exact AVA ID/hash pair, retain the references in the canonical record hash, and isolate stored nested data from caller mutation.
 - `ztaf_evidence/bundle.py` — escalation evidence bundle (ZT-013): complete-context assembly, canonical hashing; the decision record carries only the bundle hash.
 - `ztaf_evidence/assessments.py` — in-memory reference registry for immutable AVA snapshots: structural intake checks, canonical content hashes, duplicate and supersession-reference checks, exports, and independent verification.
 - `ztaf_evidence/reassessment.py` — append-only, hash-chained reassessment signals bound to exact AVA identifiers and hashes; signals request revalidation without mutating assessment snapshots or historical decision records.
@@ -25,7 +25,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `docs/ava-assessor-provenance.md` — signed assessor provenance, issuer trust configuration, verification semantics, and operational limits.
 - `docs/historical-trust-configuration.md` — canonical trust snapshots, append-only history, revocation/rotation evidence, and historical-versus-current trust semantics.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
-- `tests/` — decision-record chain, tamper detection, bundle integrity, AVA registry validation, reassessment-signal integrity, and Ed25519 provenance verification tests.
+- `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, AVA registry validation, reassessment-signal integrity, and Ed25519 provenance verification tests.
 
 ## What this repository does not own
 
