@@ -7,7 +7,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 | Authority | Reference implementation + profile — normative decision-record and AVA fields live in [ztaf-spec](https://github.com/Zero-TAF/ztaf-spec) |
 | Tier | T3 (substrate) |
 | Wave | W3 |
-| Version | 0.8.0 |
+| Version | 0.9.0 |
 | Status | Active |
 | Licence | MIT |
 
@@ -19,6 +19,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `ztaf_evidence/reassessment.py` — append-only, hash-chained reassessment signals bound to exact AVA identifiers and hashes; signals request revalidation without mutating assessment snapshots or historical decision records.
 - `ztaf_evidence/provenance.py` — Ed25519 attestation verification with separate snapshot-binding, signature, issuer-trust, key-validity, and assessment-scope checks; canonical issuer trust snapshots and an append-only hash-chained trust-configuration ledger.
 - `ztaf_evidence/attestations.py` — immutable, content-addressed retention of complete signed AVA attestation envelopes, with a hash-chained export and exact-hash resolution. Registry integrity is distinct from signature verification.
+- `ztaf_evidence/retention.py` — deterministic evidence-retention packages, per-artifact integrity verification and restore validation against an independently supplied latest-package checkpoint; no storage backend is implied.
 - `ztaf_evidence/anchoring.py` — canonical manifests over AVA, attestation and issuer-trust registry exports; provider-verified external receipt intake and a hash-chained receipt ledger.
 - `schemas/` — store-export, evidence-bundle, AVA-registry-export, reassessment-signal-ledger-export, AVA-provenance-attestation, trust-configuration-ledger-export, and attestation-registry-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
 - `docs/evidence-store-specification-scope.md` — decision-record store semantics: chain, batch root, export head, independent verification, and AOP SEC-8 compatibility notes.
