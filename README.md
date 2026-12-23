@@ -18,14 +18,15 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `ztaf_evidence/assessments.py` — in-memory reference registry for immutable AVA snapshots: structural intake checks, canonical content hashes, duplicate and supersession-reference checks, exports, and independent verification.
 - `ztaf_evidence/reassessment.py` — append-only, hash-chained reassessment signals bound to exact AVA identifiers and hashes; signals request revalidation without mutating assessment snapshots or historical decision records.
 - `ztaf_evidence/provenance.py` — Ed25519 attestation verification with separate snapshot-binding, signature, issuer-trust, key-validity, and assessment-scope checks; canonical issuer trust snapshots and an append-only hash-chained trust-configuration ledger.
-- `schemas/` — store-export, evidence-bundle, AVA-registry-export, reassessment-signal-ledger-export, AVA-provenance-attestation, and trust-configuration-ledger-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
+- `ztaf_evidence/attestations.py` — immutable, content-addressed retention of complete signed AVA attestation envelopes, with a hash-chained export and exact-hash resolution. Registry integrity is distinct from signature verification.
+- `schemas/` — store-export, evidence-bundle, AVA-registry-export, reassessment-signal-ledger-export, AVA-provenance-attestation, trust-configuration-ledger-export, and attestation-registry-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
 - `docs/evidence-store-specification-scope.md` — decision-record store semantics: chain, batch root, export head, independent verification, and AOP SEC-8 compatibility notes.
 - `docs/ava-evidence-plane-model.md` — AVA intake, integrity, immutable snapshot, lifecycle, decision-record linkage, and operational security boundaries.
 - `docs/ava-reassessment-signal-ledger.md` — reassessment signal contract, exact snapshot binding, continued-use semantics, and security limits.
 - `docs/ava-assessor-provenance.md` — signed assessor provenance, issuer trust configuration, verification semantics, and operational limits.
 - `docs/historical-trust-configuration.md` — canonical trust snapshots, append-only history, revocation/rotation evidence, and historical-versus-current trust semantics.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
-- `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, AVA registry validation, reassessment-signal integrity, and Ed25519 provenance verification tests.
+- `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, AVA registry validation, immutable attestation-artifact registry, reassessment-signal integrity, and Ed25519 provenance verification tests.
 
 ## What this repository does not own
 
