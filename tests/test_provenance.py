@@ -1,4 +1,4 @@
-"""Tests for AVA assessor provenance attestations."""
+"""Tests for AVA assessor provenance attestations and retained envelopes."""
 from __future__ import annotations
 
 import base64
@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 
+from ztaf_evidence.attestations import AttestationRegistry, AttestationRegistryError, attestation_content_hash
 from ztaf_evidence.assessments import AssessmentRegistry
 from ztaf_evidence.provenance import (
     ALGORITHM, ATTESTATION_VERSION, IssuerTrustStore, ProvenanceError,
@@ -143,6 +144,54 @@ class TestAVAProvenance(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "already recorded"):
             ledger.append(self.trust, observed_at="2026-12-23T03:05:00Z",
                           reason="duplicate snapshot")
+
+
+
+class TestAttestationArtifactRegistry(unittest.TestCase):
+    def setUp(self):
+        case = TestAVAProvenance()
+        case.setUp()
+        self.attestation = case.attestation
+        self.registry = AttestationRegistry()
+
+    def test_complete_signed_envelope_is_retained_and_resolves_by_exact_hash(self):
+        entry = self.registry.submit(self.attestation)
+        self.assertEqual(entry["attestation_hash"], attestation_content_hash(self.attestation))
+        self.assertEqual(self.registry.get(entry["attestation_hash"]), self.attestation)
+        self.assertEqual(AttestationRegistry.verify_export(self.registry.export()), (True, None))
+
+    def test_duplicate_attestation_artifact_is_rejected(self):
+        self.registry.submit(self.attestation)
+        with self.assertRaisesRegex(AttestationRegistryError, "already recorded"):
+            self.registry.submit(self.attestation)
+
+    def test_caller_mutation_does_not_mutate_retained_envelope(self):
+        entry = self.registry.submit(self.attestation)
+        self.attestation["signature"] = "tampered"
+        retained = self.registry.get(entry["attestation_hash"])
+        self.assertNotEqual(retained["signature"], "tampered")
+        self.assertEqual(AttestationRegistry.verify_export(self.registry.export()), (True, None))
+
+    def test_export_detects_envelope_or_chain_tampering(self):
+        self.registry.submit(self.attestation)
+        exported = self.registry.export()
+        exported["artifacts"][0]["attestation"]["issuer_id"] = "substituted"
+        valid, reason = AttestationRegistry.verify_export(exported)
+        self.assertFalse(valid)
+        self.assertIn("artifact", reason)
+
+    def test_export_detects_head_substitution(self):
+        self.registry.submit(self.attestation)
+        exported = self.registry.export()
+        exported["head"]["last_entry_hash"] = "zt-sha256:" + "00" * 32
+        valid, reason = AttestationRegistry.verify_export(exported)
+        self.assertFalse(valid)
+        self.assertIn("head mismatch", reason)
+
+    def test_malformed_signature_is_rejected_at_intake(self):
+        changed = dict(self.attestation, signature="not-base64")
+        with self.assertRaisesRegex(AttestationRegistryError, "base64"):
+            self.registry.submit(changed)
 
 
 if __name__ == "__main__":
