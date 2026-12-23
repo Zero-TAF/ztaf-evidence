@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zero-TAF/ztaf-evidence/schemas/attestation-registry-export.schema.json",
+  "title": "Zero-TAF Signed AVA Attestation Registry Export",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "attestation_registry_version",
+    "artifacts",
+    "head"
+  ],
+  "properties": {
+    "attestation_registry_version": {
+      "const": "0.1.0"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "attestation_hash",
+          "attestation",
+          "previous_entry_hash",
+          "entry_hash"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "attestation_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          },
+          "attestation": {
+            "type": "object",
+            "required": [
+              "attestation_version",
+              "ava_id",
+              "ava_hash",
+              "issuer_id",
+              "key_id",
+              "assessor_id",
+              "organisation",
+              "assessment_scope",
+              "signed_at",
+              "algorithm",
+              "signature"
+            ],
+            "properties": {
+              "attestation_version": {
+                "const": "0.1.0"
+              },
+              "ava_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ava_hash": {
+                "type": "string",
+                "pattern": "^zt-sha256:[0-9a-f]{64}$"
+              },
+              "issuer_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "key_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "assessor_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "organisation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "assessment_scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "signed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "algorithm": {
+                "const": "Ed25519"
+              },
+              "signature": {
+                "type": "string",
+                "contentEncoding": "base64",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "previous_entry_hash": {
+            "type": "string"
+          },
+          "entry_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_count",
+        "last_entry_hash"
+      ],
+      "properties": {
+        "artifact_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_entry_hash": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
