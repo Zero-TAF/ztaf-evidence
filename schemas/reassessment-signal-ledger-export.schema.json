@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zero-TAF/ztaf-evidence/schemas/reassessment-signal-ledger-export.schema.json",
+  "title": "Zero-TAF AVA Reassessment Signal Ledger Export",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["zt_reassessment_signal_ledger_version", "events", "head"],
+  "properties": {
+    "zt_reassessment_signal_ledger_version": { "const": "0.1.0" },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["signal_id", "ava_id", "ava_hash", "trigger_type", "observed_at", "source_ref", "previous_event_hash", "event_hash"],
+        "properties": {
+          "signal_id": { "type": "string", "minLength": 1 },
+          "ava_id": { "type": "string", "minLength": 1 },
+          "ava_hash": { "type": "string", "pattern": "^zt-sha256:[0-9a-f]{64}$" },
+          "trigger_type": { "type": "string", "minLength": 1 },
+          "observed_at": { "type": "string", "minLength": 1 },
+          "source_ref": { "type": "string", "minLength": 1 },
+          "evidence_digest": { "type": "string" },
+          "previous_event_hash": { "type": "string" },
+          "event_hash": { "type": "string", "pattern": "^zt-signal-sha256:[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_count", "last_event_hash"],
+      "properties": {
+        "event_count": { "type": "integer", "minimum": 0 },
+        "last_event_hash": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
