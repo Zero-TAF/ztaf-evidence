@@ -25,7 +25,7 @@ A separate `LatestCheckpointProvider` implements `get_latest_checkpoint(scope)`,
 7. obtains the latest checkpoint independently and verifies that its scope and package hash match the retained package; and
 8. emits a hash-bound operational evidence record.
 
-The storage receipt verifier must validate provider authenticity and that the receipt attests the requested object reference, exact package hash, immutable/WORM retention mode and retention expiry. The replica verifier must validate provider identity, replica reference, parent object and package hash. The checkpoint verifier must validate provider authenticity, scope, package hash, sequence and the provider's assertion that this is the latest checkpoint.
+The storage receipt verifier must validate provider authenticity and that the receipt attests the requested object reference, exact package hash, immutable/WORM retention mode and retention expiry. The replica verifier must validate provider identity, replica reference, parent object and package hash. The checkpoint verifier must validate provider authenticity, scope, package hash, sequence, the provider's assertion that this is the latest checkpoint, and that the checkpoint service is outside the storage provider's rollback domain. The verifier receives `independent_of_provider_id` as part of the evidence it must validate.
 
 `verify_record(...)` rechecks the operation record hash, exact CR-025 package identity and all provider receipts through independently configured verifier callbacks. The verifier mappings are keyed by provider ID; missing verifiers fail closed.
 
