@@ -196,9 +196,14 @@ class TrustConfigurationLedger:
             if not ok:
                 return False, f"trust snapshot invalid at entry {index}: {reason}"
             snapshot_hash = "zt-sha256:" + hashlib.sha256(canonical_bytes(entry["snapshot"])).hexdigest()
-            if entry["snapshot_hash"] != snapshot_hash or snapshot_hash in seen_snapshots:
-                return False, f"trust snapshot hash invalid or duplicated at entry {index}"
-            _parse_time(entry["observed_at"])
+            expected_id = "trust-" + snapshot_hash.split(":", 1)[1][:24]
+            if (entry["snapshot_hash"] != snapshot_hash or snapshot_hash in seen_snapshots
+                    or entry["snapshot_id"] != expected_id):
+                return False, f"trust snapshot hash, identifier or uniqueness invalid at entry {index}"
+            try:
+                _parse_time(entry["observed_at"])
+            except ProvenanceError as exc:
+                return False, f"invalid observation time at entry {index}: {exc}"
             if not isinstance(entry["reason"], str) or not entry["reason"].strip():
                 return False, f"trust ledger reason missing at entry {index}"
             content = {key: value for key, value in entry.items() if key != "entry_hash"}
