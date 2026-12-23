@@ -175,7 +175,9 @@ class RetentionAdapterConformance:
             raise RetentionAdapterError("checkpoint provider returned a malformed checkpoint")
         if checkpoint.get("scope") != checkpoint_scope or checkpoint.get("package_hash") != package_hash:
             raise RetentionAdapterError("latest independent checkpoint does not identify this package and scope")
-        if not isinstance(checkpoint.get("sequence"), int) or checkpoint["sequence"] < 1:
+        if (not isinstance(checkpoint.get("sequence"), int)
+                or isinstance(checkpoint.get("sequence"), bool)
+                or checkpoint["sequence"] < 1):
             raise RetentionAdapterError("checkpoint sequence must be a positive integer")
         checkpoint_evidence = {
             "provider_id": checkpoint_id, "independent_of_provider_id": storage_id,
@@ -257,9 +259,12 @@ class RetentionAdapterConformance:
                     return False, f"replica {index} record is malformed"
                 if replica.get("package_hash") != record["package_hash"]:
                     return False, f"replica {index} hash differs from retained package"
-                if replica.get("replica_ref") in refs:
+                replica_ref = replica.get("replica_ref")
+                if not isinstance(replica_ref, str) or not replica_ref.strip():
+                    return False, f"replica {index} reference is missing"
+                if replica_ref in refs:
                     return False, f"replica {index} reference is duplicated"
-                refs.add(replica.get("replica_ref"))
+                refs.add(replica_ref)
                 _verified(replica_verifier, {
                     "provider_id": storage_id, "object_ref": record["object_ref"],
                     "replica_ref": replica["replica_ref"], "package_hash": record["package_hash"],
