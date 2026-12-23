@@ -24,6 +24,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `docs/ava-evidence-plane-model.md` — AVA intake, integrity, immutable snapshot, lifecycle, decision-record linkage, and operational security boundaries.
 - `docs/ava-reassessment-signal-ledger.md` — reassessment signal contract, exact snapshot binding, continued-use semantics, and security limits.
 - `docs/ava-assessor-provenance.md` — signed assessor provenance, issuer trust configuration, verification semantics, and operational limits.
+- `docs/ava-attestation-artifact-registry.md` — separate immutable retention of signed envelopes for independent cryptographic re-verification.
 - `docs/historical-trust-configuration.md` — canonical trust snapshots, append-only history, revocation/rotation evidence, and historical-versus-current trust semantics.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
 - `tests/` — decision-record chain, tamper detection, nested-record immutability, AVA provenance linkage and schema validation, bundle integrity, AVA registry validation, immutable attestation-artifact registry, reassessment-signal integrity, and Ed25519 provenance verification tests.
