@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import hashlib
 from datetime import datetime, timezone
 from typing import Any
 
@@ -92,6 +93,130 @@ class IssuerTrustStore:
         item = self._keys.get(key_id)
         return copy.deepcopy(item) if item is not None else None
 
+    def export(self) -> dict:
+        """Return a canonical public-key trust configuration snapshot."""
+        return {
+            "trust_store_version": "0.1.0",
+            "keys": [copy.deepcopy(self._keys[key]) for key in sorted(self._keys)],
+        }
+
+    @staticmethod
+    def verify_export(snapshot: dict) -> tuple[bool, str | None]:
+        if not isinstance(snapshot, dict) or snapshot.get("trust_store_version") != "0.1.0":
+            return False, "unsupported or malformed trust-store snapshot"
+        keys = snapshot.get("keys")
+        if not isinstance(keys, list):
+            return False, "trust-store keys must be an array"
+        seen = set()
+        try:
+            for item in keys:
+                if not isinstance(item, dict):
+                    return False, "trust-store key entry must be an object"
+                key_id = item.get("key_id")
+                if not isinstance(key_id, str) or not key_id or key_id in seen:
+                    return False, "trust-store key identifiers must be unique non-empty strings"
+                seen.add(key_id)
+                check = IssuerTrustStore()
+                check.register_key(
+                    key_id=key_id, issuer_id=item["issuer_id"],
+                    public_key=item["public_key"], valid_from=item["valid_from"],
+                    valid_until=item["valid_until"],
+                    authorised_scopes=item["authorised_scopes"],
+                    status=item["status"],
+                )
+        except (KeyError, ProvenanceError) as exc:
+            return False, f"invalid trust-store key entry: {exc}"
+        if keys != sorted(keys, key=lambda item: item["key_id"]):
+            return False, "trust-store keys are not canonically ordered"
+        return True, None
+
+    def fingerprint(self) -> str:
+        return "zt-sha256:" + hashlib.sha256(canonical_bytes(self.export())).hexdigest()
+
+
+class TrustConfigurationLedger:
+    """Append-only hash-chained ledger of issuer trust configuration snapshots.
+
+    A ledger entry proves which configuration bytes were recorded in this
+    ledger. It does not independently prove when the snapshot was observed.
+    """
+    def __init__(self):
+        self._entries: list[dict] = []
+
+    def append(self, trust_store: IssuerTrustStore, *, observed_at: str,
+               reason: str) -> dict:
+        if not isinstance(trust_store, IssuerTrustStore):
+            raise ProvenanceError("an IssuerTrustStore is required")
+        _parse_time(observed_at)
+        if not isinstance(reason, str) or not reason.strip():
+            raise ProvenanceError("snapshot reason is required")
+        snapshot = trust_store.export()
+        snapshot_hash = "zt-sha256:" + hashlib.sha256(canonical_bytes(snapshot)).hexdigest()
+        if any(item["snapshot_hash"] == snapshot_hash for item in self._entries):
+            raise ProvenanceError("trust configuration snapshot is already recorded")
+        previous = self._entries[-1]["entry_hash"] if self._entries else "zt-genesis"
+        entry = {
+            "sequence": len(self._entries) + 1,
+            "snapshot_id": "trust-" + snapshot_hash.split(":", 1)[1][:24],
+            "observed_at": observed_at,
+            "reason": reason,
+            "snapshot": snapshot,
+            "snapshot_hash": snapshot_hash,
+            "previous_entry_hash": previous,
+        }
+        entry["entry_hash"] = "zt-sha256:" + hashlib.sha256(canonical_bytes(entry)).hexdigest()
+        self._entries.append(copy.deepcopy(entry))
+        return copy.deepcopy(entry)
+
+    def export(self) -> dict:
+        entries = copy.deepcopy(self._entries)
+        head = entries[-1]["entry_hash"] if entries else "zt-genesis"
+        return {"trust_ledger_version": "0.1.0", "entries": entries,
+                "head": {"entry_count": len(entries), "last_entry_hash": head}}
+
+    @staticmethod
+    def verify_export(exported: dict) -> tuple[bool, str | None]:
+        if not isinstance(exported, dict) or exported.get("trust_ledger_version") != "0.1.0":
+            return False, "unsupported or malformed trust ledger export"
+        entries = exported.get("entries")
+        if not isinstance(entries, list):
+            return False, "trust ledger entries must be an array"
+        previous = "zt-genesis"
+        seen_snapshots = set()
+        for index, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                return False, f"trust ledger entry {index} is not an object"
+            required = {"sequence", "snapshot_id", "observed_at", "reason", "snapshot",
+                        "snapshot_hash", "previous_entry_hash", "entry_hash"}
+            if not required.issubset(entry):
+                return False, f"trust ledger entry {index} is incomplete"
+            if entry["sequence"] != index + 1 or entry["previous_entry_hash"] != previous:
+                return False, f"trust ledger sequence or chain link invalid at entry {index}"
+            ok, reason = IssuerTrustStore.verify_export(entry["snapshot"])
+            if not ok:
+                return False, f"trust snapshot invalid at entry {index}: {reason}"
+            snapshot_hash = "zt-sha256:" + hashlib.sha256(canonical_bytes(entry["snapshot"])).hexdigest()
+            expected_id = "trust-" + snapshot_hash.split(":", 1)[1][:24]
+            if (entry["snapshot_hash"] != snapshot_hash or snapshot_hash in seen_snapshots
+                    or entry["snapshot_id"] != expected_id):
+                return False, f"trust snapshot hash, identifier or uniqueness invalid at entry {index}"
+            try:
+                _parse_time(entry["observed_at"])
+            except ProvenanceError as exc:
+                return False, f"invalid observation time at entry {index}: {exc}"
+            if not isinstance(entry["reason"], str) or not entry["reason"].strip():
+                return False, f"trust ledger reason missing at entry {index}"
+            content = {key: value for key, value in entry.items() if key != "entry_hash"}
+            expected = "zt-sha256:" + hashlib.sha256(canonical_bytes(content)).hexdigest()
+            if entry["entry_hash"] != expected:
+                return False, f"trust ledger entry hash invalid at entry {index}"
+            previous = entry["entry_hash"]
+            seen_snapshots.add(snapshot_hash)
+        head = exported.get("head", {})
+        if head.get("entry_count") != len(entries) or head.get("last_entry_hash") != previous:
+            return False, "trust ledger head mismatch"
+        return True, None
+
 
 def verify_attestation(assessment_registry: AssessmentRegistry,
                        trust_store: IssuerTrustStore,
@@ -169,5 +294,5 @@ def verify_attestation(assessment_registry: AssessmentRegistry,
         "ava_id": ava["ava_id"],
         "ava_hash": ava["artifact_hash"],
         "assessment_scope": attestation["assessment_scope"],
-        "trust_basis": "supplied IssuerTrustStore configuration",
+        "trust_basis": "supplied IssuerTrustStore configuration",\n        "trust_configuration_hash": trust_store.fingerprint(),
     }
