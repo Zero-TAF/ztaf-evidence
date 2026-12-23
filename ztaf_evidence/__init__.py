@@ -5,6 +5,7 @@ the evidence-store and AVA-registry profiles are documented in docs/.
 """
 
 from .assessments import AssessmentError, AssessmentRegistry, ava_content_hash
+from .anchoring import AnchorReceiptLedger, AnchoringError, EvidenceAnchorManifest
 from .attestations import AttestationRegistry, AttestationRegistryError, attestation_content_hash
 from .reassessment import ReassessmentSignalError, ReassessmentSignalLedger
 from .provenance import (
@@ -13,4 +14,4 @@ from .provenance import (
 from .bundle import assemble, verify
 from .store import EvidenceStore, StoreError, merkle_root, record_content_hash
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
