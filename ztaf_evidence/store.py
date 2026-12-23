@@ -51,7 +51,10 @@ def record_content_hash(record: dict) -> str:
 def _digest32(hash_string: str) -> bytes:
     if not hash_string.startswith(HASH_PREFIX):
         raise ValueError(f"not a zt-sha256 hash: {hash_string!r}")
-    return bytes.fromhex(hash_string[len(HASH_PREFIX):])
+    digest = bytes.fromhex(hash_string[len(HASH_PREFIX):])
+    if len(digest) != 32:
+        raise ValueError("SHA-256 digest must be 32 bytes")
+    return digest
 
 
 def merkle_root(leaves: List[bytes]) -> bytes:
