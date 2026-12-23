@@ -5,6 +5,8 @@ import base64
 import copy
 import hashlib
 import json
+import re
+from datetime import datetime
 from typing import Any
 
 from .provenance import ATTESTATION_VERSION, ALGORITHM
@@ -45,13 +47,19 @@ def validate_attestation_envelope(attestation: Any) -> None:
             raise AttestationRegistryError(f"{field} must be a non-empty string")
     for field in ("ava_hash",):
         value = attestation[field]
-        if not isinstance(value, str) or not value.startswith(PREFIX):
+        if not isinstance(value, str) or not re.fullmatch(r"zt-sha256:[0-9a-f]{64}", value):
             raise AttestationRegistryError(f"{field} must be a canonical SHA-256 hash")
         try:
             if len(bytes.fromhex(value[len(PREFIX):])) != 32 or len(value[len(PREFIX):]) != 64:
                 raise ValueError("wrong digest length")
         except ValueError:
             raise AttestationRegistryError(f"{field} must be a canonical SHA-256 hash") from None
+    try:
+        signed_at = datetime.fromisoformat(attestation["signed_at"].replace("Z", "+00:00"))
+        if signed_at.tzinfo is None:
+            raise ValueError("timezone required")
+    except ValueError:
+        raise AttestationRegistryError("signed_at must be a timezone-qualified ISO-8601 timestamp") from None
     try:
         signature = base64.b64decode(attestation["signature"], validate=True)
     except Exception:
@@ -103,7 +111,7 @@ class AttestationRegistry:
 
     @staticmethod
     def verify_export(exported: dict) -> tuple[bool, str | None]:
-        if not isinstance(exported, dict) or exported.get("attestation_registry_version") != VERSION:
+        if not isinstance(exported, dict) or set(exported) != {"attestation_registry_version", "artifacts", "head"} or exported.get("attestation_registry_version") != VERSION:
             return False, "unsupported or malformed attestation registry export"
         artifacts = exported.get("artifacts")
         if not isinstance(artifacts, list):
@@ -132,6 +140,6 @@ class AttestationRegistry:
             previous = entry["entry_hash"]
             seen.add(digest)
         head = exported.get("head")
-        if not isinstance(head, dict) or head.get("artifact_count") != len(artifacts) or head.get("last_entry_hash") != previous:
+        if (not isinstance(head, dict) or set(head) != {"artifact_count", "last_entry_hash"}\n                or head.get("artifact_count") != len(artifacts) or head.get("last_entry_hash") != previous):
             return False, "attestation registry head mismatch"
         return True, None
