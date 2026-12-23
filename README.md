@@ -7,7 +7,7 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 | Authority | Reference implementation + profile — normative decision-record and AVA fields live in [ztaf-spec](https://github.com/Zero-TAF/ztaf-spec) |
 | Tier | T3 (substrate) |
 | Wave | W3 |
-| Version | 0.3.0 |
+| Version | 0.4.0 |
 | Status | Active |
 | Licence | MIT |
 
@@ -17,12 +17,14 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - `ztaf_evidence/bundle.py` — escalation evidence bundle (ZT-013): complete-context assembly, canonical hashing; the decision record carries only the bundle hash.
 - `ztaf_evidence/assessments.py` — in-memory reference registry for immutable AVA snapshots: structural intake checks, canonical content hashes, duplicate and supersession-reference checks, exports, and independent verification.
 - `ztaf_evidence/reassessment.py` — append-only, hash-chained reassessment signals bound to exact AVA identifiers and hashes; signals request revalidation without mutating assessment snapshots or historical decision records.
-- `schemas/` — store-export, evidence-bundle, AVA-registry-export, and reassessment-signal-ledger-export schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
+- `ztaf_evidence/provenance.py` — Ed25519 attestation verification with separate snapshot-binding, signature, issuer-trust, key-validity, and assessment-scope checks.
+- `schemas/` — store-export, evidence-bundle, AVA-registry-export, reassessment-signal-ledger-export, and AVA-provenance-attestation schemas (JSON Schema draft 2020-12). The AVA artifact schema itself is normative in `ztaf-spec`.
 - `docs/evidence-store-specification-scope.md` — decision-record store semantics: chain, batch root, export head, independent verification, and AOP SEC-8 compatibility notes.
 - `docs/ava-evidence-plane-model.md` — AVA intake, integrity, immutable snapshot, lifecycle, decision-record linkage, and operational security boundaries.
 - `docs/ava-reassessment-signal-ledger.md` — reassessment signal contract, exact snapshot binding, continued-use semantics, and security limits.
+- `docs/ava-assessor-provenance.md` — signed assessor provenance, issuer trust configuration, verification semantics, and operational limits.
 - `docs/transparency-anchoring-profile.md` — TG-3+ anchoring profile: SCITT/RFC 9943 mapping, operational order, degradation-not-deletion, independence, and currency.
-- `tests/` — decision-record chain, tamper detection, bundle integrity, AVA registry validation, and reassessment-signal binding, append-only integrity, and export verification tests.
+- `tests/` — decision-record chain, tamper detection, bundle integrity, AVA registry validation, reassessment-signal integrity, and Ed25519 provenance verification tests.
 
 ## What this repository does not own
 
@@ -30,18 +32,21 @@ The evidence-plane reference for the Zero-Trust Agent Framework: the hash-chaine
 - The architecture and B6 trust boundary — [ztaf-architecture](https://github.com/Zero-TAF/ztaf-architecture).
 - The transparency service itself — any SCITT-conformant service qualifies; this repo defines the mapping, not the service.
 - The enforcement loop that emits decision records and consumes AVA references — `ztaf-reference-harness` (Wave 4).
-- Vulnerability scanning, assessor authentication policy, signal-producer authentication, source truth determination, and CVSS/AIVSS scoring.
+- Vulnerability scanning, identity proofing, trust-store governance, private-key custody, signal-producer authentication, source truth determination, and CVSS/AIVSS scoring.
 
 ## Status and scope warning
 
-**Reference only.** The decision-record store and AVA registry are in-memory, standard-library implementations with no persistence layer or network intake. They demonstrate canonical integrity and append-only reference semantics, not production-grade identity verification, authorisation, signature validation, or storage isolation. Production deployments must provide those controls.
+**Reference only.** The decision-record store and AVA registry are in-memory reference implementations with no persistence layer or network intake. They demonstrate canonical integrity and append-only reference semantics, not production-grade identity verification, authorisation, signature validation, or storage isolation. Production deployments must provide those controls.
 
 The registry does not calculate or alter CVSS/AIVSS. Source-native outputs, including unknown and provisional states, are preserved as evidence.
 
 ## Running
 
+Install the package and its Ed25519 verification dependency, then run the test suite:
+
 ```bash
+python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-No runtime dependencies beyond the Python standard library.
+The package uses the Python standard library plus `cryptography` for Ed25519 signature verification.
