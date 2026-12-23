@@ -60,6 +60,8 @@ def validate_attestation_envelope(attestation: Any) -> None:
             raise ValueError("timezone required")
     except ValueError:
         raise AttestationRegistryError("signed_at must be a timezone-qualified ISO-8601 timestamp") from None
+    if not isinstance(attestation["signature"], str) or not attestation["signature"]:
+        raise AttestationRegistryError("signature must be a non-empty base64 string")
     try:
         signature = base64.b64decode(attestation["signature"], validate=True)
     except Exception:
