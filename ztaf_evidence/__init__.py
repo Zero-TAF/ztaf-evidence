@@ -9,4 +9,4 @@ from .reassessment import ReassessmentSignalError, ReassessmentSignalLedger
 from .bundle import assemble, verify
 from .store import EvidenceStore, StoreError, merkle_root, record_content_hash
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
