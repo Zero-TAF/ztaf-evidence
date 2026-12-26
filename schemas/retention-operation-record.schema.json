@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero-taf.github.io/schemas/retention-operation-record.schema.json",
+  "title": "Zero-TAF Retention Operation Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation_version",
+    "package_hash",
+    "object_key",
+    "object_ref",
+    "retention_until",
+    "storage_provider_id",
+    "storage_receipt",
+    "primary_readback_hash",
+    "replicas",
+    "checkpoint_provider_id",
+    "checkpoint_scope",
+    "checkpoint_sequence",
+    "checkpoint_receipt",
+    "operation_hash"
+  ],
+  "properties": {
+    "operation_version": {
+      "const": "0.1.0"
+    },
+    "package_hash": {
+      "type": "string",
+      "pattern": "^zt-sha256:[0-9a-f]{64}$"
+    },
+    "object_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retention_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "storage_provider_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "storage_receipt": {},
+    "primary_readback_hash": {
+      "type": "string",
+      "pattern": "^zt-sha256:[0-9a-f]{64}$"
+    },
+    "replicas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "replica_ref",
+          "package_hash",
+          "receipt"
+        ],
+        "properties": {
+          "replica_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "package_hash": {
+            "type": "string",
+            "pattern": "^zt-sha256:[0-9a-f]{64}$"
+          },
+          "receipt": {}
+        }
+      }
+    },
+    "checkpoint_provider_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checkpoint_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checkpoint_sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "checkpoint_receipt": {},
+    "operation_hash": {
+      "type": "string",
+      "pattern": "^zt-sha256:[0-9a-f]{64}$"
+    }
+  }
+}
